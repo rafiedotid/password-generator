@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Generator — Buat Password Kuat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --steel:#101014; --steel-2:#17181d; --plate:#1c1e24;
+  --brass:#e8a317; --brass-2:#fbbf24; --ink:#f2f0e9; --muted:#9a978c;
+  --line:#2e3038; --green:#34d399; --red:#f87171; --orange:#fb923c;
+}
+body{
+  font-family:"Space Grotesk",system-ui,sans-serif; color:var(--ink); min-height:100vh;
+  padding:28px 16px 40px;
+  background:
+    radial-gradient(600px 300px at 50% -80px, rgba(232,163,23,.16), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 3px, rgba(255,255,255,.012) 3px 4px),
+    var(--steel);
+}
+.container{max-width:620px;margin:0 auto}
+.vault-top{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.dial{
+  width:64px;height:64px;flex:none;border-radius:50%;position:relative;
+  background:conic-gradient(from 0deg,#3a3d45,#17181d 25%,#3a3d45 50%,#17181d 75%,#3a3d45);
+  border:3px solid var(--brass);box-shadow:0 0 0 4px #0a0a0c, 0 4px 16px rgba(0,0,0,.6);
+  transition:transform .5s cubic-bezier(.2,.8,.2,1);
+}
+.dial::before{content:"";position:absolute;inset:22px;border-radius:50%;background:var(--steel-2);border:2px solid var(--line)}
+.dial::after{content:"";position:absolute;left:50%;top:4px;width:4px;height:14px;margin-left:-2px;background:var(--brass-2);border-radius:2px}
+.dial.spin{transform:rotate(540deg)}
+h1{font-size:28px;line-height:1.15;font-weight:700}
+p.sub{color:var(--muted);font-size:15px;line-height:1.5;margin-top:4px}
+.card{
+  background:var(--steel-2);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);position:relative;
+}
+.card::before,.card::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#6b7280,#1f2937);top:10px}
+.card::before{left:10px}.card::after{right:10px}
+.label{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.output{
+  font-family:"IBM Plex Mono",monospace;font-size:19px;font-weight:600;word-break:break-all;
+  background:var(--plate);border:1px solid var(--line);border-left:4px solid var(--brass);
+  border-radius:10px;padding:16px;min-height:60px;color:#ffe9a8;
+}
+.meter{display:flex;gap:6px;margin-top:14px}
+.meter i{flex:1;height:10px;border-radius:99px;background:#26282f;transition:background .3s}
+.kekuatan{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;margin-top:10px;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button{
+  padding:13px 20px;min-height:48px;font-size:15px;font-weight:700;border-radius:10px;cursor:pointer;
+  font-family:"Space Grotesk",sans-serif;border:none;transition:transform .15s,background .15s,box-shadow .15s;
+}
+button:active{transform:scale(.96)}
+.btn-primary{background:linear-gradient(180deg,var(--brass-2),var(--brass));color:#231a02;box-shadow:0 4px 0 #92690a}
+.btn-primary:active{box-shadow:0 1px 0 #92690a}
+.btn-secondary{background:var(--plate);color:var(--ink);border:1px solid var(--line)}
+.btn-secondary:hover{border-color:var(--brass)}
+.len-head{display:flex;justify-content:space-between;align-items:baseline}
+.len-head output{font-family:"IBM Plex Mono",monospace;font-size:20px;font-weight:700;color:var(--brass-2)}
+input[type=range]{width:100%;accent-color:var(--brass);height:32px;cursor:pointer}
+.check{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+.check:last-child{border-bottom:none}
+.check input{width:22px;height:22px;accent-color:var(--brass);cursor:pointer;flex:none}
+.check small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.hint{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.5}
+footer{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);text-align:center;margin-top:24px;line-height:1.6}
+footer a{color:var(--brass-2)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="vault-top">
+    <div class="dial" id="dial" aria-hidden="true"></div>
+    <div>
+      <h1>Password Generator</h1>
+      <p class="sub">Brankas password — dibuat acak di browser lu, tidak dikirim ke server mana pun.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">Isi brankas — kombinasi baru</div>
+    <div class="output" id="output">Klik "Putar Kombinasi"</div>
+    <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="kekuatan" id="kekuatan">Kekuatan: —</div>
+    <div class="row">
+      <button class="btn-primary" id="btnBuat">⟳ Putar Kombinasi</button>
+      <button class="btn-secondary" id="btnCopy">Salin</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="len-head">
+      <div class="label" style="margin:0">Panjang kunci</div>
+      <output id="panjangLabel">16 karakter</output>
+    </div>
+    <input type="range" id="panjang" min="8" max="64" value="16" aria-label="Panjang password">
+    <div style="margin-top:8px">
+      <label class="check"><input type="checkbox" id="kecil" checked><span>Huruf kecil (a–z)</span></label>
+      <label class="check"><input type="checkbox" id="besar" checked><span>Huruf besar (A–Z)</span></label>
+      <label class="check"><input type="checkbox" id="angka" checked><span>Angka (0–9)</span></label>
+      <label class="check"><input type="checkbox" id="simbol" checked><span>Simbol (!@#$%^&amp;*)</span></label>
+      <label class="check"><input type="checkbox" id="tanpaMirip"><span>Hindari karakter mirip<small>l, 1, I, O, 0 — biar tidak salah baca</small></span></label>
+    </div>
+    <div class="hint">Tips: pakai minimal 12 karakter dan jangan pakai password yang sama untuk banyak akun. Simpan di password manager.</div>
+  </div>
+
+  <footer>PASSWORD GENERATOR — OPEN SOURCE (MIT)<br>CRYPTO.GETRANDOMVALUES · 100% LOKAL DI BROWSER<br>DIBUAT OLEH <a href="https://github.com/rafiedotid">RAFIEDOTID</a> · SPONSORED BY <a href="https://mirai-pedia.com">MIRAI PEDIA</a></footer>
+</div>
+
+<script>
+const output = document.getElementById("output");
+const kekuatanEl = document.getElementById("kekuatan");
+const meterBars = document.querySelectorAll(".meter i");
+const panjangEl = document.getElementById("panjang");
+const panjangLabel = document.getElementById("panjangLabel");
+const dial = document.getElementById("dial");
+
+function acak(n) {
+  const arr = new Uint32Array(n);
+  crypto.getRandomValues(arr);
+  return arr;
+}
+function buat() {
+  const panjang = parseInt(panjangEl.value, 10);
+  const groups = [];
+  if (document.getElementById("kecil").checked) groups.push("abcdefghijklmnopqrstuvwxyz");
+  if (document.getElementById("besar").checked) groups.push("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+  if (document.getElementById("angka").checked) groups.push("0123456789");
+  if (document.getElementById("simbol").checked) groups.push("!@#$%^&*()-_=+[]{};:,.<>?");
+  if (groups.length === 0) { output.textContent = "Pilih minimal satu jenis karakter."; return; }
+  const tanpaMirip = document.getElementById("tanpaMirip").checked;
+  let set = groups.join("");
+  if (tanpaMirip) set = set.replace(/[l1IO0]/g, "");
+  const rnd = acak(panjang);
+  let hasil = "";
+  // Pastikan tiap grup terpilih muncul minimal sekali
+  const posisi = [...Array(panjang).keys()];
+  groups.forEach(g => {
+    const g2 = tanpaMirip ? g.replace(/[l1IO0]/g, "") : g;
+    if (!g2) return;
+    const idx = posisi.splice(Math.floor(Math.random() * posisi.length), 1)[0];
+    hasil = hasil.slice(0, idx) + g2[rnd[idx] % g2.length] + hasil.slice(idx);
+  });
+  for (let i = 0; i < panjang; i++) {
+    if (!hasil[i]) hasil = hasil.slice(0, i) + set[rnd[i] % set.length] + hasil.slice(i);
+  }
+  hasil = hasil.slice(0, panjang);
+  output.textContent = hasil;
+  nilaiKekuatan(hasil, set.length);
+  dial.classList.remove("spin");
+  void dial.offsetWidth;
+  dial.classList.add("spin");
+}
+function nilaiKekuatan(pw, ukuranSet) {
+  const entropi = pw.length * Math.log2(ukuranSet || 2);
+  let label, aktif, warna;
+  if (entropi < 40) { label = "Lemah"; aktif = 1; warna = "#f87171"; }
+  else if (entropi < 60) { label = "Sedang"; aktif = 2; warna = "#fb923c"; }
+  else if (entropi < 80) { label = "Kuat"; aktif = 3; warna = "#fbbf24"; }
+  else { label = "Sangat kuat"; aktif = 4; warna = "#34d399"; }
+  kekuatanEl.textContent = "Kekuatan: " + label + " (perkiraan entropi " + Math.round(entropi) + " bit)";
+  kekuatanEl.style.color = warna;
+  meterBars.forEach((bar, i) => { bar.style.background = i < aktif ? warna : "#26282f"; });
+}
+panjangEl.addEventListener("input", () => { panjangLabel.textContent = panjangEl.value + " karakter"; });
+["kecil", "besar", "angka", "simbol", "tanpaMirip"].forEach(id => {
+  document.getElementById(id).addEventListener("change", buat);
+});
+panjangEl.addEventListener("change", buat);
+document.getElementById("btnBuat").addEventListener("click", buat);
+document.getElementById("btnCopy").addEventListener("click", e => {
+  if (!output.textContent || output.textContent.startsWith("Klik") || output.textContent.startsWith("Pilih")) return;
+  navigator.clipboard.writeText(output.textContent).then(() => {
+    e.target.textContent = "Tersalin!";
+    setTimeout(() => e.target.textContent = "Salin", 1500);
+  });
+});
+buat();
+</script>
+</body>
+</html>
